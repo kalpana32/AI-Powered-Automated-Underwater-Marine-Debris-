@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SonarAI | Marine Debris Detection</title>
+<meta name="claude:search" content="SonarAI is a dark ocean-themed web app for detecting underwater marine debris and unusual objects in side-scan sonar images. Register, upload an image, run a demo detection with boxes and confidence scores, browse history and print a report. Similar to an AI detection dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--abyss:#04101f;--deep:#082240;--panel:#0b2a4a;--line:#17406a;--cyan:#22d3ee;--sea:#0ea5e9;--text:#e6f4ff;--muted:#8fb3d1;--debris:#fbbf24;--anom:#f472b6}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:radial-gradient(1000px 500px at 80% -10%,#0d3b66,transparent 60%),var(--abyss);color:var(--text);font:400 1rem/1.55 'Source Sans 3',system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:'Sora',sans-serif;letter-spacing:-.01em;line-height:1.2;margin:0 0 .6rem}
+a{color:var(--cyan)}.muted{color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;padding:.8rem 1.2rem;border-bottom:1px solid var(--line);background:rgba(4,16,31,.9);position:sticky;top:0;z-index:5}
+nav b{font:700 1.2rem 'Sora';color:var(--cyan);margin-right:auto}
+nav a{color:var(--muted);text-decoration:none;padding:.25rem 0}nav a.on,nav a:hover{color:var(--cyan)}
+main{max-width:1040px;margin:0 auto;padding:1.4rem 1.2rem}
+.btn{display:inline-block;border:1px solid var(--cyan);background:none;color:var(--cyan);padding:.55rem 1.1rem;border-radius:10px;font:600 1rem 'Source Sans 3';cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--cyan);color:#021525}
+.btn.p{background:linear-gradient(135deg,var(--sea),var(--cyan));border:0;color:#021525;font-weight:700}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.panel{background:linear-gradient(180deg,var(--panel),var(--deep));border:1px solid var(--line);border-radius:16px;padding:1.3rem}
+.grid{display:grid;gap:1rem}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat b{display:block;font:700 2.1rem 'Sora';color:var(--cyan)}
+label{display:block;margin:.8rem 0 .25rem;font-weight:600}
+input,select,textarea{width:100%;background:var(--abyss);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:.6rem .8rem;font:inherit}
+input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.err{color:#fca5a5;min-height:1.4rem;margin:.5rem 0}.ok{color:#86efac}
+img,canvas{max-width:100%;border-radius:12px;border:1px solid var(--line);background:#000}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.55rem .5rem;border-bottom:1px solid var(--line)}
+.tab{overflow-x:auto}
+.deb{color:var(--debris)}.an{color:var(--anom)}
+.pill{padding:.1rem .6rem;border-radius:99px;font-size:.85rem}.demo{background:#78350f;color:#fde68a}
+.warn{background:#3b2a07;border:1px solid #92400e;color:#fde68a;border-radius:12px;padding:.8rem 1rem;margin-bottom:1rem}
+.bar{display:flex;align-items:center;gap:.6rem;margin:.45rem 0;font-size:.95rem}.bar i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--sea),var(--cyan));min-width:4px}
+.bar span:first-child{width:7.5rem;flex:none}
+.hero{display:grid;gap:2rem;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:center;padding:1rem 0 2rem}
+.hero h1{font-size:clamp(2rem,5vw,3rem)}
+.radar{position:relative;width:min(400px,100%);aspect-ratio:1;border-radius:50%;margin:auto;border:1px solid var(--cyan);background:repeating-radial-gradient(circle,transparent 0 12.4%,rgba(34,211,238,.25) 12.5% 12.9%),linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat,#031326;overflow:hidden}
+.radar::after{content:"";position:absolute;inset:0;background:conic-gradient(from 0deg,rgba(34,211,238,.55),transparent 25%);animation:sw 5s linear infinite}
+.blip{position:absolute;font-size:.78rem;z-index:2;white-space:nowrap}.blip::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:5px}
+@keyframes sw{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.radar::after{animation:none}}
+footer{text-align:center;color:var(--muted);font-size:.9rem;padding:1.5rem 1rem;border-top:1px solid var(--line)}
+@media print{nav,footer,.noprint{display:none!important}body{background:#fff;color:#000}.panel{background:#fff;border-color:#999}.muted{color:#444}.stat b,h1,h2{color:#000}}
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="Main"></nav>
+<main id="app"></main>
+<footer>Browser demo of the SonarAI project. Your images and account stay in this browser only. Detection here is a demo, not a trained model.</footer>
+<script>
+const app=document.getElementById('app');
+const ls={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const me=()=>ls.get('sa_session',null), hist=()=>ls.get('sa_h_'+me().email,[]);
+const EMAIL=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const CLASSES=['Plastic debris','Metal debris','Fishing net','Tire','Unknown anomaly'];
+let cur=null,pending=null;
+const PUBLIC=['home','about','contact','login','register'];
+
+/* ---------- routing ---------- */
+function route(){
+  const r=(location.hash.slice(1)||'home'), v=views[r]?r:'home';
+  if(!PUBLIC.includes(v)&&!me()){location.hash='login';return}
+  const links=[['home','Home'],['about','About']].concat(me()?[['dashboard','Dashboard'],['upload','Upload'],['history','History']]:[]).concat([['contact','Contact']]);
+  document.getElementById('nav').innerHTML='<b>SonarAI</b>'+links.map(l=>`<a href="#${l[0]}" class="${l[0]==v?'on':''}">${l[1]}</a>`).join('')+
+    (me()?`<a href="#" onclick="logout();return false">Log out (${esc(me().name)})</a>`:`<a href="#login" class="${v=='login'?'on':''}">Log in</a><a class="btn p" href="#register">Register</a>`);
+  app.innerHTML=views[v]();document.title='SonarAI | '+v[0].toUpperCase()+v.slice(1);window.scrollTo(0,0);
+  if(views_after[v])views_after[v]();
+}
+addEventListener('hashchange',route);
+
+/* ---------- auth ---------- */
+const hash=s=>btoa(unescape(encodeURIComponent(s+'|sonar')));   // demo only, not secure
+function register(){
+  const n=f('name').trim(),e=f('email').trim().toLowerCase(),p=f('pw'),c=f('pw2'),users=ls.get('sa_users',{});
+  const m=n.length<2?'Name needs at least 2 characters.':!EMAIL.test(e)?'Enter a valid email address.':(p.length<8||!/\d/.test(p)||!/[A-Za-z]/.test(p))?'Password needs 8+ characters with letters and numbers.':p!==c?'Passwords do not match.':users[e]?'That email is already registered.':'';
+  if(m)return msg(m);
+  users[e]={name:n,pw:hash(p)};ls.set('sa_users',users);location.hash='login';
+}
+function login(){
+  const e=f('email').trim().toLowerCase(),u=ls.get('sa_users',{})[e];
+  if(!EMAIL.test(e)||!u||u.pw!==hash(f('pw')))return msg('Incorrect email or password.');
+  ls.set('sa_session',{email:e,name:u.name});location.hash='dashboard';
+}
+function logout(){localStorage.removeItem('sa_session');location.hash='home'}
+const f=id=>document.getElementById(id).value, msg=(t,ok)=>{const m=document.getElementById('msg');m.className=ok?'ok':'err';m.textContent=t};
+
+/* ---------- detection (demo) ---------- */
+function runDetect(img){
+  const W=Math.min(640,img.naturalWidth),H=Math.round(img.naturalHeight*W/img.naturalWidth);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H);let s=0,s2=0;
+  for(let i=0;i<W*H;i++){const v=d[4*i]*.3+d[4*i+1]*.59+d[4*i+2]*.11;g[i]=v;s+=v;s2+=v*v}
+  const mean=s/(W*H),sd=Math.sqrt(s2/(W*H)-mean*mean),t=mean+1.6*sd,B=6,gw=Math.floor(W/B),gh=Math.floor(H/B),cell=new Uint8Array(gw*gh);
+  for(let cy=0;cy<gh;cy++)for(let cx=0;cx<gw;cx++){let n=0;for(let y=0;y<B;y++)for(let xx=0;xx<B;xx++)if(g[(cy*B+y)*W+cx*B+xx]>t)n++;cell[cy*gw+cx]=n>=B*B*.4?1:0}
+  const seen=new Uint8Array(gw*gh),boxes=[];
+  for(let i=0;i<gw*gh;i++){if(!cell[i]||seen[i])continue;const st=[i];seen[i]=1;let n=0,x0=gw,y0=gh,x1=0,y1=0,sum=0;
+    while(st.length){const k=st.pop(),kx=k%gw,ky=(k/gw)|0;n++;sum+=k;x0=Math.min(x0,kx);x1=Math.max(x1,kx);y0=Math.min(y0,ky);y1=Math.max(y1,ky);
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const nx=kx+a,ny=ky+b;if(nx<0||ny<0||nx>=gw||ny>=gh)return;const j=ny*gw+nx;if(cell[j]&&!seen[j]){seen[j]=1;st.push(j)}})}
+    if(n>=3&&n<gw*gh*.3)boxes.push({n,sum,x:x0*B,y:y0*B,w:(x1-x0+1)*B,h:(y1-y0+1)*B})}
+  boxes.sort((a,b)=>b.n-a.n);
+  const objs=boxes.slice(0,6).map(b=>{const h=(b.sum*2654435761+b.n*40503)>>>0,cat=CLASSES[h%5];   // placeholder label, NOT a real prediction
+    return{category:cat,kind:cat.includes('anomaly')?'anomaly':'debris',confidence:72+(h>>>8)%25,x:b.x,y:b.y,w:b.w,h:b.h}});
+  const thumb=document.createElement('canvas');thumb.width=W;thumb.height=H;thumb.getContext('2d').drawImage(c,0,0);
+  objs.forEach(o=>{const col=o.kind=='anomaly'?'#f472b6':'#fbbf24';x.strokeStyle=col;x.lineWidth=2;x.strokeRect(o.x,o.y,o.w,o.h);x.fillStyle=col;x.font='bold 13px sans-serif';x.fillText(o.category+' '+o.confidence+'%',o.x,Math.max(13,o.y-4))});
+  return{objs,orig:thumb.toDataURL('image/jpeg',.6),proc:c.toDataURL('image/jpeg',.6)};
+}
+function sampleImage(){
+  const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d'),im=x.createImageData(640,360);
+  for(let i=0;i<640*360;i++){const v=Math.max(0,Math.min(255,60+Math.random()*50+(i%640)/30));im.data.set([v,v,v,255],4*i)}
+  x.putImageData(im,0,0);x.filter='blur(1.2px)';x.drawImage(c,0,0);x.filter='none';
+  for(let k=0;k<5;k++){const px=60+Math.random()*480,py=50+Math.random()*250,w=14+Math.random()*26,h=10+Math.random()*18;
+    x.fillStyle='#ebebeb';x.beginPath();x.ellipse(px,py,w,h,Math.random()*3,0,6.3);x.fill();x.fillStyle='#161616';x.fillRect(px+w,py-h/2,w,h)}
+  c.toBlob(b=>{const im=new Image();im.onload=()=>show(im,'sample_sonar.png');im.src=URL.createObjectURL(b)});
+}
+function pick(e){
+  const fl=e.target.files[0],m=document.getElementById('msg');m.textContent='';pending=null;document.getElementById('prev').innerHTML='';document.getElementById('go').disabled=true;
+  if(!fl)return;
+  if(!/\.(jpe?g|png)$/i.test(fl.name))return msg('Only JPG, JPEG or PNG files are allowed.');
+  if(fl.size>8*1024*1024)return msg('File is larger than 8 MB.');
+  const im=new Image();im.onload=()=>show(im,fl.name);im.onerror=()=>msg('That file is not a valid image.');im.src=URL.createObjectURL(fl);
+}
+function show(im,name){pending={img:im,name};const p=document.getElementById('prev');p.innerHTML='';im.style.maxWidth='100%';im.alt='Selected sonar image preview';p.appendChild(im);document.getElementById('go').disabled=false;msg('Ready: '+name+'. Press Process image.',true)}
+function process(){
+  if(!pending)return;const r=runDetect(pending.img),h=hist(),id=Date.now();
+  h.unshift({id,name:pending.name,date:id,orig:r.orig,proc:r.proc,objs:r.objs});
+  while(h.length>0&&!ls.set('sa_h_'+me().email,h))h.pop();   // drop oldest if storage is full
+  cur=id;pending=null;location.hash='result';
+}
+const item=()=>hist().find(h=>h.id===cur)||hist()[0];
+const when=t=>new Date(t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
+const objTable=o=>o.length?`<div class="tab"><table><tr><th>Category</th><th>Type</th><th>Confidence</th></tr>${o.map(x=>`<tr><td>${esc(x.category)}</td><td class="${x.kind=='anomaly'?'an':'deb'}">${x.kind=='anomaly'?'Anomaly':'Debris'}</td><td>${x.confidence}%</td></tr>`).join('')}</table></div>`:'<p class="muted">No objects were detected in this image.</p>';
+function openItem(id,v){cur=id;location.hash=v}
+function sendContact(){
+  const n=f('cn').trim(),e=f('ce').trim(),m=f('cm').trim();
+  if(n.length<2||!EMAIL.test(e)||m.length<10)return msg('Enter your name, a valid email and a message of at least 10 characters.');
+  const a=ls.get('sa_msgs',[]);a.push({n,e,m,t:Date.now()});ls.set('sa_msgs',a);['cn','ce','cm'].forEach(i=>document.getElementById(i).value='');msg('Message sent. Thank you!',true);
+}
+
+/* ---------- views ---------- */
+const form=(title,fields,btn,fn,alt)=>`<div style="max-width:440px;margin:0 auto" class="panel"><h1>${title}</h1>${fields}<div id="msg" class="err" role="alert"></div><button class="btn p" style="width:100%" onclick="${fn}()">${btn}</button><p class="muted">${alt}</p></div>`;
+const views={
+home:()=>`<section class="hero"><div><h1>Find debris on the seabed before it becomes a hazard.</h1><p class="muted" style="font-size:1.15rem">Upload a side-scan sonar image. SonarAI marks debris and unusual objects, scores each one and prepares a report.</p>
+<a class="btn p" href="#${me()?'upload':'register'}">Get started</a> <a class="btn" href="#about">How it works</a></div>
+<div class="radar" role="img" aria-label="Animated sonar sweep with detected objects"><span class="blip deb" style="left:58%;top:24%">Plastic 91%</span><span class="blip an" style="left:18%;top:62%">Anomaly 84%</span><span class="blip deb" style="left:55%;top:72%">Fishing net 88%</span></div></section>
+<h2>About the project</h2><div class="grid g3"><div class="panel"><h3>Upload</h3><p class="muted">Add JPG or PNG sonar images and preview them first.</p></div><div class="panel"><h3>Detect</h3><p class="muted">Echo regions are found and each is labelled debris or anomaly with a confidence score.</p></div><div class="panel"><h3>Report</h3><p class="muted">Review results, search your history and print a report.</p></div></div>`,
+about:()=>`<h1>About the project</h1><div class="grid g2">${[['What is side-scan sonar?','A towed or hull-mounted sonar that sends fan-shaped sound pulses sideways and records the echoes. Strong echoes appear bright and objects cast acoustic shadows, giving a picture of the seabed.'],['What is marine debris?','Human-made waste on the seabed: plastics, fishing nets, tires, metal and lost cargo. It harms wildlife and habitats and endangers vessels.'],['Why use AI?','Surveys produce thousands of images. Manual review is slow and tiring. A model screens them quickly and flags the ones an expert should check.'],['Objectives','Detect debris and unusual objects automatically, show the position and confidence of each, keep a survey history and export reports.'],['Advantages','Faster surveys, consistent screening, searchable records and shareable reports.'],['Applications','Clean-up planning, harbour and channel safety, environmental monitoring, fisheries management and search operations.']].map(a=>`<div class="panel"><h2 style="font-size:1.2rem">${a[0]}</h2><p class="muted" style="margin:0">${a[1]}</p></div>`).join('')}</div>`,
+contact:()=>`<div style="max-width:560px;margin:0 auto" class="panel"><h1>Contact us</h1><label for="cn">Name</label><input id="cn"><label for="ce">Email</label><input id="ce" type="email"><label for="cm">Message</label><textarea id="cm" rows="5"></textarea><div id="msg" class="err" role="alert"></div><button class="btn p" onclick="sendContact()">Send message</button></div>`,
+login:()=>form('Log in',`<label for="email">Email</label><input id="email" type="email" autocomplete="email"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">`,'Log in','login','New here? <a href="#register">Create an account</a>'),
+register:()=>form('Create your account',`<label for="name">Full name</label><input id="name"><label for="email">Email</label><input id="email" type="email"><label for="pw">Password</label><input id="pw" type="password"><div class="muted" style="font-size:.9rem">At least 8 characters, with letters and numbers.</div><label for="pw2">Confirm password</label><input id="pw2" type="password">`,'Create account','register','Already registered? <a href="#login">Log in</a>'),
+dashboard:()=>{const h=hist(),all=h.flatMap(x=>x.objs),by={},days={};all.forEach(o=>by[o.category]=(by[o.category]||0)+1);h.forEach(x=>{const k=new Date(x.date).toLocaleDateString([], {day:'numeric',month:'short'});days[k]=(days[k]||0)+1});
+ const bars=(o)=>{const m=Math.max(1,...Object.values(o));return Object.keys(o).length?Object.entries(o).map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${v/m*55}%"></i><span>${v}</span></div>`).join(''):'<p class="muted">Nothing to show yet. Process an image first.</p>'};
+ return `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem"><h1>Welcome, ${esc(me().name)}</h1><a class="btn p" href="#upload">Upload sonar image</a></div>
+<div class="grid g4" style="margin:1rem 0"><div class="panel stat"><b>${h.length}</b>Images uploaded</div><div class="panel stat"><b>${h.length}</b>Images processed</div><div class="panel stat"><b class="deb">${all.filter(o=>o.kind=='debris').length}</b>Debris detected</div><div class="panel stat"><b class="an">${all.filter(o=>o.kind=='anomaly').length}</b>Anomalies detected</div></div>
+<div class="grid g2"><div class="panel"><h2 style="font-size:1.2rem">Detections by category</h2>${bars(by)}</div><div class="panel"><h2 style="font-size:1.2rem">Uploads by day</h2>${bars(days)}</div></div>
+<div class="panel" style="margin-top:1rem"><h2 style="font-size:1.2rem">Recent detection activity</h2>${h.length?`<div class="tab"><table><tr><th>Image</th><th>Objects</th><th>Date</th><th></th></tr>${h.slice(0,5).map(x=>`<tr><td>${esc(x.name)}</td><td>${x.objs.length}</td><td>${when(x.date)}</td><td><a class="btn" href="#" onclick="openItem(${x.id},'result');return false">Open</a></td></tr>`).join('')}</table></div>`:'<p class="muted">No activity yet. <a href="#upload">Upload your first image</a>.</p>'}</div>`},
+upload:()=>`<h1>Sonar image upload</h1><div class="panel"><label for="file">Choose a side-scan sonar image (JPG, JPEG or PNG, up to 8 MB)</label><input id="file" type="file" accept=".jpg,.jpeg,.png" onchange="pick(event)">
+<div id="msg" class="err" role="alert"></div><div id="prev" style="margin:.5rem 0"></div><button id="go" class="btn p" disabled onclick="process()">Process image</button> <button class="btn" onclick="sampleImage()">Use a sample sonar image</button></div>`,
+result:()=>{const x=item();if(!x)return '<h1>No results yet</h1><p><a href="#upload">Upload an image</a> to see detections.</p>';
+ return `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem"><h1>Detection results</h1><a class="btn p" href="#report">Open report</a></div>
+<div class="warn">Demo detection: boxes come from a simple brightness analysis, and the labels and scores are placeholders. They are not predictions from a trained AI model.</div>
+<div class="grid g2"><div class="panel"><h3>Original</h3><img src="${x.orig}" alt="Original sonar image"></div><div class="panel"><h3>Processed</h3><img src="${x.proc}" alt="Sonar image with detection boxes"></div></div>
+<div class="panel" style="margin-top:1rem"><p class="muted">${esc(x.name)} | Status: <b class="ok">Processed</b> | Method: <span class="pill demo">Demo</span> | ${when(x.date)}</p>${objTable(x.objs)}</div>`},
+report:()=>{const x=item();if(!x)return '<h1>No report yet</h1>';const d=x.objs.filter(o=>o.kind=='debris').length;
+ return `<div class="noprint panel" style="margin-bottom:1rem"><b>To save a PDF:</b> use the artifact’s Export, then PDF. <a href="#result">Back to results</a></div>
+<h1>Sonar Detection Report</h1><p>File: ${esc(x.name)}<br>Date: ${when(x.date)}<br>Method: DEMO detection (placeholder, not a real AI prediction)</p>
+<div class="grid g2"><div><h3>Original</h3><img src="${x.orig}" alt="Original sonar image"></div><div><h3>Processed</h3><img src="${x.proc}" alt="Annotated sonar image"></div></div>
+<h3>Detected objects</h3>${objTable(x.objs)}<p><b>Summary:</b> ${x.objs.length} object(s): ${d} debris, ${x.objs.length-d} anomaly.</p>`},
+history:()=>`<h1>Detection history</h1><div class="grid g3" style="margin-bottom:1rem"><div><label class="muted" for="hq" style="margin:0 0 .25rem">Search by file name</label><input id="hq" oninput="hrender()"></div><div><label class="muted" for="hf" style="margin:0 0 .25rem">Filter</label><select id="hf" onchange="hrender()"><option value="all">All images</option><option value="debris">With debris</option><option value="anomaly">With anomalies</option></select></div></div><div class="panel" id="hl"></div>`
+};
+const views_after={history:()=>hrender()};
+function hrender(){
+  const q=f('hq').toLowerCase(),fl=f('hf'),rows=hist().filter(x=>x.name.toLowerCase().includes(q)&&(fl=='all'||x.objs.some(o=>o.kind==fl)));
+  document.getElementById('hl').innerHTML=rows.length?`<div class="tab"><table><tr><th>Image</th><th>Objects</th><th>Date</th><th></th></tr>${rows.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.objs.length}</td><td>${when(x.date)}</td><td style="white-space:nowrap"><a class="btn" href="#" onclick="openItem(${x.id},'result');return false">View</a> <a class="btn p" href="#" onclick="openItem(${x.id},'report');return false">Report</a></td></tr>`).join('')}</table></div>`:'<p class="muted">No images match. Clear the filters or <a href="#upload">upload an image</a>.</p>';
+}
+route();
+</script>
+</body>
+</html>
